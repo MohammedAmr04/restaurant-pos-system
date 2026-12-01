@@ -37,7 +37,18 @@ jobs:
 
       - name: Build backend
         shell: powershell
-        run: msbuild RestaurantPOS.sln /p:Configuration=Release /p:Platform="Any CPU" /m
+        run: |
+          $ErrorActionPreference = 'Continue'
+          msbuild RestaurantPOS.sln /p:Configuration=Release /p:Platform="Any CPU" /m 2>&1 | Tee-Object -FilePath msbuild.log
+          $buildExitCode = $LASTEXITCODE
+          if ($buildExitCode -ne 0) {
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '### MSBuild diagnostics'
+            Get-Content msbuild.log |
+              Select-String -Pattern 'error|Build FAILED|warning' |
+              Select-Object -Last 100 |
+              ForEach-Object { Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $_.Line }
+            exit $buildExitCode
+          }
 
       - name: Assemble release package
         shell: powershell
