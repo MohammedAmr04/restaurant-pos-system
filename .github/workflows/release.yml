@@ -64,7 +64,11 @@ jobs:
             throw "Release executable was not produced below: $backendBuildRoot"
           }
           New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
-          Copy-Item -Path "$($executable.Directory.FullName)\*" -Destination $packageRoot -Recurse -Force
+          robocopy $executable.Directory.FullName $packageRoot /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -gt 7) {
+            throw "robocopy failed with exit code $LASTEXITCODE"
+          }
+          $global:LASTEXITCODE = 0
 
       - name: Add release launcher and instructions
         shell: powershell
