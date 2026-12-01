@@ -31,7 +31,9 @@ jobs:
 
       - name: Restore .NET Framework packages
         shell: powershell
-        run: nuget restore RestaurantPOS.sln -NonInteractive
+        run: |
+          nuget restore RestaurantPOS.sln -PackagesDirectory packages -NonInteractive
+          nuget restore backend\RestaurantPOS\packages.config -PackagesDirectory backend\packages -NonInteractive
 
       - name: Build backend
         shell: powershell
