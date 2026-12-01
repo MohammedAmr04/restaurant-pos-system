@@ -98,7 +98,7 @@ jobs:
             Set-Content -Path (Join-Path $packageRoot 'README.txt') -Value $readme -Encoding utf8
 
             $zipPath = Join-Path $env:GITHUB_WORKSPACE "$releaseName.zip"
-            Compress-Archive -Path "$packageRoot\*" -DestinationPath $zipPath -Force
+            tar.exe -a -c -f $zipPath -C $packageRoot .
           }
           catch {
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '### Release packaging error'
