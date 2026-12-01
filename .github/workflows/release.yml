@@ -59,11 +59,13 @@ jobs:
           try {
             $releaseName = "RestaurantPOS-$env:RELEASE_TAG"
             $packageRoot = Join-Path $env:GITHUB_WORKSPACE "release\$releaseName"
-            $backendOutput = Join-Path $env:GITHUB_WORKSPACE "backend\RestaurantPOS\bin"
+            $backendBuildRoot = Join-Path $env:GITHUB_WORKSPACE "backend\RestaurantPOS\bin"
+            $executable = Get-ChildItem -Path $backendBuildRoot -Filter 'RestaurantPOS.exe' -Recurse -File | Select-Object -First 1
 
-            if (-not (Test-Path (Join-Path $backendOutput 'RestaurantPOS.exe'))) {
-              throw "Release executable was not produced: $backendOutput\RestaurantPOS.exe"
+            if ($null -eq $executable) {
+              throw "Release executable was not produced below: $backendBuildRoot"
             }
+            $backendOutput = $executable.Directory.FullName
 
             New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
             Copy-Item -Path "$backendOutput\*" -Destination $packageRoot -Recurse -Force
