@@ -50,61 +50,66 @@ jobs:
             exit $buildExitCode
           }
 
-      - name: Assemble release package
+      - name: Copy backend files into release package
         shell: powershell
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           $ErrorActionPreference = 'Stop'
-          try {
-            $releaseName = "RestaurantPOS-$env:RELEASE_TAG"
-            $packageRoot = Join-Path $env:GITHUB_WORKSPACE "release\$releaseName"
-            $backendBuildRoot = Join-Path $env:GITHUB_WORKSPACE "backend\RestaurantPOS\bin"
-            $executable = Get-ChildItem -Path $backendBuildRoot -Filter 'RestaurantPOS.exe' -Recurse -File | Select-Object -First 1
-
-            if ($null -eq $executable) {
-              throw "Release executable was not produced below: $backendBuildRoot"
-            }
-            $backendOutput = $executable.Directory.FullName
-
-            New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
-            Copy-Item -Path "$backendOutput\*" -Destination $packageRoot -Recurse -Force
-
-            $startBat = @(
-              '@echo off',
-              'setlocal',
-              'cd /d "%~dp0"',
-              'start "Restaurant POS" "%~dp0RestaurantPOS.exe"',
-              'timeout /t 3 /nobreak >nul',
-              'start "" "http://localhost:9000"',
-              'endlocal'
-            )
-            Set-Content -Path (Join-Path $packageRoot 'Start.bat') -Value $startBat -Encoding ascii
-
-            $readme = @(
-              "Restaurant POS $env:RELEASE_TAG",
-              '',
-              'تشغيل البرنامج:',
-              '1. تأكد من تثبيت تعريف الطابعة في Windows.',
-              '2. شغّل Start.bat.',
-              '3. افتح http://localhost:9000 إذا لم يفتح المتصفح تلقائيًا.',
-              '',
-              'تسجيل الدخول الافتراضي:',
-              'Username: admin',
-              'Password: 1234',
-              '',
-              'لا تغلق نافذة RestaurantPOS.exe أثناء استخدام البرنامج.'
-            )
-            Set-Content -Path (Join-Path $packageRoot 'README.txt') -Value $readme -Encoding utf8
-
-            $zipPath = Join-Path $env:GITHUB_WORKSPACE "$releaseName.zip"
-            tar.exe -a -c -f $zipPath -C $packageRoot .
+          $releaseName = "RestaurantPOS-$env:RELEASE_TAG"
+          $packageRoot = Join-Path $env:GITHUB_WORKSPACE "release\$releaseName"
+          $backendBuildRoot = Join-Path $env:GITHUB_WORKSPACE "backend\RestaurantPOS\bin"
+          $executable = Get-ChildItem -Path $backendBuildRoot -Filter 'RestaurantPOS.exe' -Recurse -File | Select-Object -First 1
+          if ($null -eq $executable) {
+            throw "Release executable was not produced below: $backendBuildRoot"
           }
-          catch {
-            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '### Release packaging error'
-            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $_.Exception.ToString()
-            throw
-          }
+          New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
+          Copy-Item -Path "$($executable.Directory.FullName)\*" -Destination $packageRoot -Recurse -Force
+
+      - name: Add release launcher and instructions
+        shell: powershell
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $releaseName = "RestaurantPOS-$env:RELEASE_TAG"
+          $packageRoot = Join-Path $env:GITHUB_WORKSPACE "release\$releaseName"
+          $startBat = @(
+            '@echo off',
+            'setlocal',
+            'cd /d "%~dp0"',
+            'start "Restaurant POS" "%~dp0RestaurantPOS.exe"',
+            'timeout /t 3 /nobreak >nul',
+            'start "" "http://localhost:9000"',
+            'endlocal'
+          )
+          Set-Content -Path (Join-Path $packageRoot 'Start.bat') -Value $startBat -Encoding ascii
+          $readme = @(
+            "Restaurant POS $env:RELEASE_TAG",
+            '',
+            'تشغيل البرنامج:',
+            '1. تأكد من تثبيت تعريف الطابعة في Windows.',
+            '2. شغّل Start.bat.',
+            '3. افتح http://localhost:9000 إذا لم يفتح المتصفح تلقائيًا.',
+            '',
+            'تسجيل الدخول الافتراضي:',
+            'Username: admin',
+            'Password: 1234',
+            '',
+            'لا تغلق نافذة RestaurantPOS.exe أثناء استخدام البرنامج.'
+          )
+          Set-Content -Path (Join-Path $packageRoot 'README.txt') -Value $readme -Encoding utf8
+
+      - name: Archive release package
+        shell: powershell
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $releaseName = "RestaurantPOS-$env:RELEASE_TAG"
+          $packageRoot = Join-Path $env:GITHUB_WORKSPACE "release\$releaseName"
+          $zipPath = Join-Path $env:GITHUB_WORKSPACE "$releaseName.zip"
+          tar.exe -a -c -f $zipPath -C $packageRoot .
 
       - name: Create GitHub Release and upload ZIP
         uses: softprops/action-gh-release@v2
