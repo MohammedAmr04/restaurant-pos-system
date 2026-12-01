@@ -58,7 +58,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $releaseName = "RestaurantPOS-$env:RELEASE_TAG"
           $packageRoot = Join-Path $env:GITHUB_WORKSPACE "release\$releaseName"
-          $backendOutput = Join-Path $env:GITHUB_WORKSPACE "backend\RestaurantPOS\bin\Release"
+          $backendOutput = Join-Path $env:GITHUB_WORKSPACE "backend\RestaurantPOS\bin"
 
           if (-not (Test-Path (Join-Path $backendOutput 'RestaurantPOS.exe'))) {
             throw "Release executable was not produced: $backendOutput\RestaurantPOS.exe"
