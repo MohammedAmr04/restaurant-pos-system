@@ -66,34 +66,37 @@ jobs:
             }
 
             New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
-            Copy-Item -Path (Join-Path $backendOutput '*') -Destination $packageRoot -Recurse -Force
+            Copy-Item -Path "$backendOutput\*" -Destination $packageRoot -Recurse -Force
 
-            @"
-            @echo off
-            setlocal
-            cd /d "%~dp0"
-            start "Restaurant POS" "%~dp0RestaurantPOS.exe"
-            timeout /t 3 /nobreak >nul
-            start "" "http://localhost:9000"
-            endlocal
-            "@ | Set-Content -Path (Join-Path $packageRoot 'Start.bat') -Encoding ascii
+            $startBat = @(
+              '@echo off',
+              'setlocal',
+              'cd /d "%~dp0"',
+              'start "Restaurant POS" "%~dp0RestaurantPOS.exe"',
+              'timeout /t 3 /nobreak >nul',
+              'start "" "http://localhost:9000"',
+              'endlocal'
+            )
+            Set-Content -Path (Join-Path $packageRoot 'Start.bat') -Value $startBat -Encoding ascii
 
-            @"
-            Restaurant POS $env:RELEASE_TAG
+            $readme = @(
+              "Restaurant POS $env:RELEASE_TAG",
+              '',
+              'تشغيل البرنامج:',
+              '1. تأكد من تثبيت تعريف الطابعة في Windows.',
+              '2. شغّل Start.bat.',
+              '3. افتح http://localhost:9000 إذا لم يفتح المتصفح تلقائيًا.',
+              '',
+              'تسجيل الدخول الافتراضي:',
+              'Username: admin',
+              'Password: 1234',
+              '',
+              'لا تغلق نافذة RestaurantPOS.exe أثناء استخدام البرنامج.'
+            )
+            Set-Content -Path (Join-Path $packageRoot 'README.txt') -Value $readme -Encoding utf8
 
-            تشغيل البرنامج:
-            1. تأكد من تثبيت تعريف الطابعة في Windows.
-            2. شغّل Start.bat.
-            3. افتح http://localhost:9000 إذا لم يفتح المتصفح تلقائيًا.
-
-            تسجيل الدخول الافتراضي:
-            Username: admin
-            Password: 1234
-
-            لا تغلق نافذة RestaurantPOS.exe أثناء استخدام البرنامج.
-            "@ | Set-Content -Path (Join-Path $packageRoot 'README.txt') -Encoding utf8
-
-            Compress-Archive -Path $packageRoot -DestinationPath (Join-Path $env:GITHUB_WORKSPACE "$releaseName.zip") -Force
+            $zipPath = Join-Path $env:GITHUB_WORKSPACE "$releaseName.zip"
+            Compress-Archive -Path "$packageRoot\*" -DestinationPath $zipPath -Force
           }
           catch {
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '### Release packaging error'
