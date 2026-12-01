@@ -37,9 +37,15 @@ jobs:
 
       - name: Build backend
         shell: powershell
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           $ErrorActionPreference = 'Continue'
-          msbuild RestaurantPOS.sln /p:Configuration=Release /p:Platform="Any CPU" /m 2>&1 | Tee-Object -FilePath msbuild.log
+          $releaseName = "RestaurantPOS-$env:RELEASE_TAG"
+          $packageRoot = Join-Path $env:GITHUB_WORKSPACE "release\$releaseName"
+          New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
+          $outDir = "$packageRoot\"
+          msbuild RestaurantPOS.sln /p:Configuration=Release /p:Platform="Any CPU" "/p:OutDir=$outDir" /m 2>&1 | Tee-Object -FilePath msbuild.log
           $buildExitCode = $LASTEXITCODE
           if ($buildExitCode -ne 0) {
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '### MSBuild diagnostics'
@@ -50,7 +56,7 @@ jobs:
             exit $buildExitCode
           }
 
-      - name: Copy backend files into release package
+      - name: Verify backend release output
         shell: powershell
         env:
           RELEASE_TAG: ${{ github.ref_name }}
@@ -58,17 +64,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $releaseName = "RestaurantPOS-$env:RELEASE_TAG"
           $packageRoot = Join-Path $env:GITHUB_WORKSPACE "release\$releaseName"
-          $backendBuildRoot = Join-Path $env:GITHUB_WORKSPACE "backend\RestaurantPOS\bin"
-          $executable = Get-ChildItem -Path $backendBuildRoot -Filter 'RestaurantPOS.exe' -Recurse -File | Select-Object -First 1
-          if ($null -eq $executable) {
-            throw "Release executable was not produced below: $backendBuildRoot"
+          if (-not (Test-Path (Join-Path $packageRoot 'RestaurantPOS.exe'))) {
+            throw "Release executable was not produced in: $packageRoot"
           }
-          New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
-          robocopy $executable.Directory.FullName $packageRoot /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
-          if ($LASTEXITCODE -gt 7) {
-            throw "robocopy failed with exit code $LASTEXITCODE"
-          }
-          $global:LASTEXITCODE = 0
 
       - name: Add release launcher and instructions
         shell: powershell
