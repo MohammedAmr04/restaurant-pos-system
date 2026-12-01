@@ -239,6 +239,7 @@
     "paymentMethodLabel": "طريقة الدفع",
     "paidAmountLabel": "المبلغ المدفوع",
     "changeDue": "المتبقي",
+    "printReceiptAfterSave": "طباعة الفاتورة بعد الحفظ",
     "confirmPayment": "تأكيد الدفع",
     "itemNotesTitle": "ملاحظات الصنف",
     "itemNotesLabel": "ملاحظات",

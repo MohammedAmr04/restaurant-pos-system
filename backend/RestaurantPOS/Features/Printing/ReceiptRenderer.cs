@@ -29,6 +29,8 @@ namespace RestaurantPOS.Features.Printing
         private const int SectionGapMedium = 15;
         private const int LineSpacing = 5;
         private const int SeparatorPadding = 10;
+        private const int ItemGap = 8;
+        private const int NotesGap = 2;
 
         private static readonly StringFormat RtlFormat = new StringFormat
         {
@@ -237,12 +239,18 @@ namespace RestaurantPOS.Features.Printing
                 y = DrawSeparator(g, y, contentWidth);
 
                 // Items
-                foreach (var item in receipt.Items)
+                for (int i = 0; i < receipt.Items.Count; i++)
                 {
+                    var item = receipt.Items[i];
                     y = DrawText(g, $"{item.Quantity} x {item.Name}", ItemSize, FontStyle.Bold, Justify.Right, y, contentWidth, false);
 
                     if (!string.IsNullOrEmpty(item.Notes))
+                    {
+                        y += NotesGap;
                         y = DrawText(g, $"  ملاحظات: {item.Notes}", ItemSize - 2, FontStyle.Regular, Justify.Right, y, contentWidth, false);
+                    }
+
+                    y = AddItemGap(y, i, receipt.Items.Count);
                 }
 
                 y += SectionGapMedium;
@@ -303,9 +311,11 @@ namespace RestaurantPOS.Features.Printing
                 y = DrawSeparator(g, y, contentWidth);
 
                 // Items
-                foreach (var item in receipt.Items)
+                for (int i = 0; i < receipt.Items.Count; i++)
                 {
+                    var item = receipt.Items[i];
                     y = DrawText(g, $"{item.Quantity} x {item.Name}", ItemSize, FontStyle.Regular, Justify.Right, y, contentWidth, english);
+                    y = AddItemGap(y, i, receipt.Items.Count);
                 }
 
                 y += SectionGapMedium;
@@ -390,14 +400,20 @@ namespace RestaurantPOS.Features.Printing
                 y = DrawSeparator(g, y, contentWidth);
 
                 // ── Items ──
-                foreach (var item in receipt.Items)
+                for (int i = 0; i < receipt.Items.Count; i++)
                 {
+                    var item = receipt.Items[i];
                     string itemText = $"{item.Quantity} x {item.Name}";
                     string priceText = $"{item.Total:F2}";
                     y = DrawDottedLine(g, itemText, priceText, ItemSize, y, contentWidth, english);
 
                     if (!string.IsNullOrEmpty(item.Notes))
+                    {
+                        y += NotesGap;
                         y = DrawText(g, $"{(english ? "  Notes" : "  ملاحظات")}: {item.Notes}", ItemSize - 2, FontStyle.Regular, Justify.Right, y, contentWidth, english);
+                    }
+
+                    y = AddItemGap(y, i, receipt.Items.Count);
                 }
 
                 y += SectionGapMedium;
@@ -526,6 +542,11 @@ namespace RestaurantPOS.Features.Printing
             y += SeparatorPadding;
             g.DrawLine(Pens.Black, Margin, y, PaperWidth80mm - Margin, y);
             return y + SeparatorPadding;
+        }
+
+        private static int AddItemGap(int y, int itemIndex, int itemCount)
+        {
+            return itemIndex < itemCount - 1 ? y + ItemGap : y;
         }
 
         private static int DrawDottedLine(Graphics g, string leftText, string rightText, float fontSize, int y, int contentWidth, bool english)

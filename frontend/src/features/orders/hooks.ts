@@ -85,6 +85,7 @@ export interface ApplyServiceChargeDto {
 export interface CompleteOrderDto {
   paymentMethod: string;
   paidAmount: number;
+  printReceipt?: boolean;
 }
 
 export function useOrders() {

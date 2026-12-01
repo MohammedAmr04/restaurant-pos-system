@@ -290,19 +290,22 @@ namespace RestaurantPOS.Features.Orders
                 }
             }
 
-            // Print receipts
-            try
+            // Printing is optional; older clients that omit PrintReceipt still print.
+            if (dto.PrintReceipt != false)
             {
+                try
+                {
                     var completedOrder = await MapToDto(order);
                     var settingsDto = await _settingsService.GetAsync();
                     if (settingsDto != null)
                     {
                         _printerService.PrintOrderReceipts(completedOrder, settingsDto);
                     }
-            }
-            catch (Exception ex)
-            {
-                Serilog.Log.Error(ex, "Failed to print receipts for order {OrderId}", orderId);
+                }
+                catch (Exception ex)
+                {
+                    Serilog.Log.Error(ex, "Failed to print receipts for order {OrderId}", orderId);
+                }
             }
 
             var freshOrder = await _orderRepository.GetByIdAsync(orderId);

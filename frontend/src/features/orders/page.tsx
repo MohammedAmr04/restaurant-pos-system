@@ -78,6 +78,7 @@ export default function POSPage() {
   const [serviceChargeValue, setServiceChargeValue] = useState<number>(0);
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHOD.CASH);
   const [paidAmount, setPaidAmount] = useState<number>(0);
+  const [printReceipt, setPrintReceipt] = useState(true);
   const [deletingOrder, setDeletingOrder] = useState<Order | null>(null);
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
 
@@ -154,6 +155,7 @@ export default function POSPage() {
     setDiscountValue(0);
     setServiceChargeValue(0);
     setFoodType("normal");
+    setPrintReceipt(true);
   };
 
   const handleOrderTypeChange = (type: string) => {
@@ -313,7 +315,11 @@ export default function POSPage() {
     try {
       await completeOrderMutation.mutateAsync({
         orderId: serverOrder.id,
-        data: { paymentMethod, paidAmount: paidAmount || cartGrandTotal },
+        data: {
+          paymentMethod,
+          paidAmount: paidAmount || cartGrandTotal,
+          printReceipt,
+        },
       });
       toast.success(tCommon("success"));
       resetForm();
@@ -617,6 +623,15 @@ export default function POSPage() {
                 </p>
               </div>
             )}
+            <label className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={printReceipt}
+                onChange={(e) => setPrintReceipt(e.target.checked)}
+                className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>{t("printReceiptAfterSave")}</span>
+            </label>
             <div className="flex justify-end gap-3">
               <Button variant="secondary" onClick={() => setIsPaymentOpen(false)}>
                 {tCommon("cancel")}
